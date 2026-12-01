@@ -1,20 +1,12 @@
 ---
 name: davinci
 description: >
-  用 davinci（本地的图层化图片编辑器）做封面和配图、管理素材库和全局配色。凡是要做 / 改
-  小红书封面、B 站封面、视频号竖图、公众号头图、海报、缩略图、带文字的配图，
-  或者要往素材库里上传人像 / 背景 / APP Logo、从素材库找图、收藏或参考模板库里的封面、导出 PNG/JPG 时使用。
-  用户发来 davinci-dev.localhost / davinci.localhost 的链接（如 http://davinci.localhost/editor/p_xxx?b=yyy）或 davinci://p_xxx?b=yyy
-  链接时也一律用本 skill：链接就是一个 davinci 项目（b= 是画板），用 CLI 处理，不要用浏览器或 WebFetch 去读。
-  Use when the user asks to create or edit a cover image, thumbnail, poster or
-  social-media graphic, to upload or search design assets (cut-out portraits,
-  backgrounds, app logos), or to export a design as an image, and whenever the
-  user shares a davinci-dev.localhost, davinci.localhost or davinci:// link. Everything goes
-  through the `davinci` CLI: every layer and every edit is a command, and the
-  same design is live in the web editor.
+  通过 davinci CLI 将封面设计稿、参考图或用户指定的布局摆成可编辑画板。用于在 DaVinci 放置或调整图层、
+  设置位置尺寸和文字样式、管理素材与模板、渲染导出。用户提供 davinci-dev.localhost、davinci.localhost
+  或 davinci:// 项目链接时，用 CLI 读取指定项目和画板。
 ---
 
-# davinci：做封面、管素材
+# DaVinci 画板与图层
 
 davinci 是一个 AI Native 的本地图层化图片编辑器：**每一个图层、每一个编辑操作都是一条命令，
 你用 `davinci` 命令行就能完成整张设计、改任何一个图层**。网页编辑器里打开的是同一份文档、同一个撤销栈，
@@ -46,14 +38,15 @@ davinci projects          # 能列出项目（可能是空的）就说明一切�
 所有命令都可以加 `--json` 拿结构化输出；`-p <项目id或名称>` 指定项目，不加就是**最近
 更新的那个项目**——同时有多个项目时，一律显式带 `-p`。
 
-## 1. 做一张封面：固定流程
+## 1. 将封面设计落到画板
+
+按用户给的设计稿、参考图或明确的位置要求操作。需要构思、评审或重新设计封面时，由 cover-design 负责视觉方案。
 
 1. **建项目**：`davinci new "标题" --preset xhs-3-4`（尺寸见下表）。记下返回的项目 id / 名称。
    同一个视频要做几版时只建这一次，其余版本是画板，见下面「一个视频做几版」。
 2. **找素材**（需要人像、Logo、背景时）：`davinci lib ls -c 人像 -q "指向左上 微笑"`，
-   挑中后 `davinci lib show <id>` 读它的说明和标注——人像的标注会告诉你人物该放哪、
-   标题该放哪（`placement`、`p_strategy`），照着摆。
-3. **先选配色**：`davinci palette list --json`，优先用已保存配色；`palette show <id或名称>` 读取五个角色色，带入排版命令。
+   用 `davinci lib show <id>` 读取原尺寸、素材 URL 和裁切标注。
+3. **设置颜色**：`davinci palette list --json`，需要复用方案中的配色时，`palette show <id或名称>` 读取五个角色色，带入排版命令。
 4. **一次排完**：把整张图写成一个 JSON 命令数组，`davinci -p <项目> exec --file cover.json`。
    一批命令 = 一个撤销步骤；任何一条失败整批回滚，改好那条重发即可。
 5. **看结果**：`davinci -p <项目> render -o cover.png`，然后**用你能看图的方式打开这张 PNG 看一眼**。
@@ -64,7 +57,7 @@ davinci projects          # 能列出项目（可能是空的）就说明一切�
    本机的编辑器地址是 `http://davinci-dev.localhost/editor/<项目id>` 或 `http://davinci.localhost/editor/<项目id>`（不带端口）；别自己拼 `127.0.0.1:<端口>`，
    以 CLI 打印的为准（没配本地域名的机器上它会给出能用的地址）。
 
-制作封面或适配其他画幅时，参照[封面排版原则](references/cover-design.md)安排对齐、人像大小和平台遮挡区。小红书竖版可参考[画板示例](examples/xhs-cover.json)。
+坐标换算与属性设置见[图层放置](references/layer-placement.md)。小红书竖版可参考[画板示例](examples/xhs-cover.json)。
 
 ### 一个视频做几版：同一个项目，一版一个画板
 
@@ -138,7 +131,7 @@ davinci lib update <id> --tags 指向,推荐 --name "新名字"         # 改信
 
 ## 2.4 配色
 
-**选择颜色时优先使用已保存的配色，先 `davinci palette list`。** 全局配色跨项目共享，
+用 `davinci palette list` 查询设计稿用到的已保存配色。 全局配色跨项目共享，
 每组恰好五色：`bg` 背景、`text` 主文字、`highlight` 高亮、`text2` 次文字、`accent` 点缀。
 
 `show/update/delete/apply` 接受配色 id 或名称（精确匹配，区分大小写）；id 优先。重名时报错并列出候选 id，请改用 id。
@@ -241,7 +234,7 @@ davinci -p P -b 2 render -o v.png
 
 - 单位是画布像素；`x/y` 是图层**左上角**；命令都用**绝对值**（`moveLayer` 给目标坐标，不给位移）。
 - 文字图层的 `width` 是**折行宽度**，高度由内容决定；想让字变大改 `fontSize`，不要拉高度。
-- 文字换行用 `\n`。中文标题 2 行以内、每行不超过 8 个字最好认。
+- 文字换行用 `\n`。
 - `addImage` 的 `url` 用素材库给的 `/assets/...`，或本机路径 / http 链接（CLI 会自动上传）。
 - 字体：`davinci fonts` 看可用字体族，写进 `style.fontFamily`；不确定就用默认字体。
 - 文字样式预设：`davinci text presets`（黄底黑字、红底白字、黑描边、荧光笔……）。
