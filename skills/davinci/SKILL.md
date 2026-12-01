@@ -64,7 +64,7 @@ davinci projects          # 能列出项目（可能是空的）就说明一切�
    本机的编辑器地址是 `http://davinci-dev.localhost/editor/<项目id>` 或 `http://davinci.localhost/editor/<项目id>`（不带端口）；别自己拼 `127.0.0.1:<端口>`，
    以 CLI 打印的为准（没配本地域名的机器上它会给出能用的地址）。
 
-模板：[examples/xhs-cover.json](examples/xhs-cover.json)。排版原则：[references/cover-design.md](references/cover-design.md)。
+制作封面或适配其他画幅时，参照[封面排版原则](references/cover-design.md)安排对齐、人像大小和平台遮挡区。小红书竖版可参考[画板示例](examples/xhs-cover.json)。
 
 ### 一个视频做几版：同一个项目，一版一个画板
 
